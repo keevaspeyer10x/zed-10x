@@ -562,8 +562,11 @@ mod tests {
             false,
         ));
         let register = |cx: &mut App, models: Vec<Arc<dyn LanguageModel>>| {
-            let provider = FakeLanguageModelProvider::new("opencode".into(), "OpenCode".into())
-                .with_models(models);
+            let provider = FakeLanguageModelProvider::new(
+                LanguageModelProviderId::new("opencode"),
+                LanguageModelProviderName("OpenCode".into()),
+            )
+            .with_models(models);
             registry.update(cx, |registry, cx| {
                 registry.register_provider(Arc::new(provider), cx);
             });
