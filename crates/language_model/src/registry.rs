@@ -564,7 +564,7 @@ mod tests {
         let register = |cx: &mut App, models: Vec<Arc<dyn LanguageModel>>| {
             let provider = FakeLanguageModelProvider::new(
                 LanguageModelProviderId::new("opencode"),
-                LanguageModelProviderName("OpenCode".into()),
+                "OpenCode".to_string().into(),
             )
             .with_models(models);
             registry.update(cx, |registry, cx| {
