@@ -86,7 +86,7 @@ mod tests {
                     registry.select_default_model(
                         Some(&language_model::SelectedModel {
                             provider: language_model::ANTHROPIC_PROVIDER_ID,
-                            model: language_model::LanguageModelId("claude-sonnet-5-5".into()),
+                            model: language_model::LanguageModelId("claude-sonnet-4-6".into()),
                         }),
                         cx,
                     );

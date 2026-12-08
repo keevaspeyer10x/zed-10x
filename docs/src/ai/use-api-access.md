@@ -134,10 +134,10 @@ For Anthropic models that support adaptive thinking, add a `mode` configuration:
     "anthropic": {
       "available_models": [
         {
-          "name": "claude-sonnet-5-5",
-          "display_name": "Claude Sonnet 5.5",
+          "name": "claude-sonnet-4-6",
+          "display_name": "Claude Sonnet 4.6",
           "max_tokens": 1000000,
-          "max_output_tokens": 128000,
+          "max_output_tokens": 64000,
           "mode": {
             "type": "adaptive"
           }
@@ -549,7 +549,7 @@ For example, a chat-completions endpoint with the maximum OpenAI-style reasoning
           {
             "name": "reasoning-model",
             "max_tokens": 1000000,
-            "max_output_tokens": 128000,
+            "max_output_tokens": 64000,
             "reasoning_effort": "max",
             "capabilities": {
               "tools": true,

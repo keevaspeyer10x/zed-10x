@@ -1081,7 +1081,7 @@
       // The provider to use.
       "provider": "zed.dev",
       // The model to use.
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-4-6",
       // Whether thinking is enabled.
       "enable_thinking": false,
     },
@@ -1103,7 +1103,7 @@
       // To set parameters for a specific provider and model:
       // {
       //   "provider": "zed.dev",
-      //   "model": "claude-sonnet-5-5",
+      //   "model": "claude-sonnet-4-6",
       //   "temperature": 1.0
       // }
     ],
