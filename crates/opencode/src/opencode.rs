@@ -54,6 +54,26 @@ impl OpenCodeSubscription {
     }
 }
 
+#[cfg(test)]
+mod retired_model_tests {
+    use super::*;
+    use strum::IntoEnumIterator;
+
+    #[test]
+    fn retired_model_settings_deserialize_to_current_models_but_are_not_offered() {
+        for (saved, current) in [
+            ("claude-opus-4-1", "claude-opus-5-5"),
+            ("claude-sonnet-4", "claude-sonnet-5-5"),
+            ("claude-sonnet-4-5", "claude-sonnet-5-5"),
+        ] {
+            let model: Model = serde_json::from_value(serde_json::json!(saved)).unwrap();
+            assert_eq!(model.id(), current);
+            assert_eq!(serde_json::to_value(model).unwrap(), current);
+            assert!(!Model::iter().any(|model| model.id() == saved));
+        }
+    }
+}
+
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, EnumIter)]
 pub enum Model {
@@ -66,15 +86,17 @@ pub enum Model {
     ClaudeOpus4_6,
     #[serde(rename = "claude-opus-4-5")]
     ClaudeOpus4_5,
-    #[serde(rename = "claude-opus-4-1")]
-    ClaudeOpus4_1,
+    #[serde(rename = "claude-opus-5-5", alias = "claude-opus-4-1")]
+    ClaudeOpus5_5,
     #[default]
     #[serde(rename = "claude-sonnet-4-6")]
     ClaudeSonnet4_6,
-    #[serde(rename = "claude-sonnet-4-5")]
-    ClaudeSonnet4_5,
-    #[serde(rename = "claude-sonnet-4")]
-    ClaudeSonnet4,
+    #[serde(
+        rename = "claude-sonnet-5-5",
+        alias = "claude-sonnet-4-5",
+        alias = "claude-sonnet-4"
+    )]
+    ClaudeSonnet5_5,
     #[serde(rename = "claude-haiku-4-5")]
     ClaudeHaiku4_5,
     #[serde(rename = "claude-sonnet-5")]
@@ -251,10 +273,9 @@ impl Model {
             Self::ClaudeOpus4_7 => "claude-opus-4-7",
             Self::ClaudeOpus4_6 => "claude-opus-4-6",
             Self::ClaudeOpus4_5 => "claude-opus-4-5",
-            Self::ClaudeOpus4_1 => "claude-opus-4-1",
+            Self::ClaudeOpus5_5 => "claude-opus-5-5",
             Self::ClaudeSonnet4_6 => "claude-sonnet-4-6",
-            Self::ClaudeSonnet4_5 => "claude-sonnet-4-5",
-            Self::ClaudeSonnet4 => "claude-sonnet-4",
+            Self::ClaudeSonnet5_5 => "claude-sonnet-5-5",
             Self::ClaudeHaiku4_5 => "claude-haiku-4-5",
             Self::ClaudeSonnet5 => "claude-sonnet-5",
             Self::ClaudeFable5 => "claude-fable-5",
@@ -316,10 +337,9 @@ impl Model {
             Self::ClaudeOpus4_7 => "Claude Opus 4.7",
             Self::ClaudeOpus4_6 => "Claude Opus 4.6",
             Self::ClaudeOpus4_5 => "Claude Opus 4.5",
-            Self::ClaudeOpus4_1 => "Claude Opus 4.1",
+            Self::ClaudeOpus5_5 => "Claude Opus 5.5",
             Self::ClaudeSonnet4_6 => "Claude Sonnet 4.6",
-            Self::ClaudeSonnet4_5 => "Claude Sonnet 4.5",
-            Self::ClaudeSonnet4 => "Claude Sonnet 4",
+            Self::ClaudeSonnet5_5 => "Claude Sonnet 5.5",
             Self::ClaudeHaiku4_5 => "Claude Haiku 4.5",
             Self::ClaudeSonnet5 => "Claude Sonnet 5",
             Self::ClaudeFable5 => "Claude Fable 5",
@@ -394,11 +414,10 @@ impl Model {
             | Self::ClaudeOpus4_7
             | Self::ClaudeOpus4_6
             | Self::ClaudeOpus4_5
-            | Self::ClaudeOpus4_1
+            | Self::ClaudeOpus5_5
             | Self::ClaudeSonnet5
             | Self::ClaudeSonnet4_6
-            | Self::ClaudeSonnet4_5
-            | Self::ClaudeSonnet4
+            | Self::ClaudeSonnet5_5
             | Self::ClaudeHaiku4_5 => ApiProtocol::Anthropic,
 
             Self::Gpt5_6Sol
@@ -479,10 +498,9 @@ impl Model {
             // Anthropic models
             Self::ClaudeOpus4_8 | Self::ClaudeOpus4_7 => 1_000_000,
             Self::ClaudeOpus4_6 | Self::ClaudeSonnet4_6 => 1_000_000,
-            Self::ClaudeSonnet4_5 => 1_000_000,
+            Self::ClaudeSonnet5_5 => 1_000_000,
             Self::ClaudeOpus4_5 | Self::ClaudeHaiku4_5 => 200_000,
-            Self::ClaudeOpus4_1 => 200_000,
-            Self::ClaudeSonnet4 => 1_000_000,
+            Self::ClaudeOpus5_5 => 1_000_000,
             Self::ClaudeSonnet5 => 1_000_000,
             Self::ClaudeFable5 => 1_000_000,
 
@@ -548,13 +566,8 @@ impl Model {
         match self {
             // Anthropic models
             Self::ClaudeOpus4_8 | Self::ClaudeOpus4_7 | Self::ClaudeOpus4_6 => Some(128_000),
-            Self::ClaudeOpus4_5
-            | Self::ClaudeSonnet4_6
-            | Self::ClaudeSonnet4_5
-            | Self::ClaudeHaiku4_5
-            | Self::ClaudeSonnet4 => Some(64_000),
-            Self::ClaudeOpus4_1 => Some(32_000),
-            Self::ClaudeSonnet5 => Some(128_000),
+            Self::ClaudeOpus4_5 | Self::ClaudeSonnet4_6 | Self::ClaudeHaiku4_5 => Some(64_000),
+            Self::ClaudeOpus5_5 | Self::ClaudeSonnet5_5 | Self::ClaudeSonnet5 => Some(128_000),
             Self::ClaudeFable5 => Some(128_000),
 
             // OpenAI models
@@ -635,10 +648,9 @@ impl Model {
             | Self::ClaudeOpus4_7
             | Self::ClaudeOpus4_6
             | Self::ClaudeOpus4_5
-            | Self::ClaudeOpus4_1
+            | Self::ClaudeOpus5_5
             | Self::ClaudeSonnet4_6
-            | Self::ClaudeSonnet4_5
-            | Self::ClaudeSonnet4
+            | Self::ClaudeSonnet5_5
             | Self::ClaudeHaiku4_5
             | Self::ClaudeSonnet5
             | Self::ClaudeFable5 => true,
@@ -711,6 +723,8 @@ impl Model {
             Self::ClaudeFable5
             | Self::ClaudeOpus4_8
             | Self::ClaudeOpus4_7
+            | Self::ClaudeOpus5_5
+            | Self::ClaudeSonnet5_5
             | Self::ClaudeSonnet5 => Some(vec![
                 ReasoningEffort::Low,
                 ReasoningEffort::Medium,

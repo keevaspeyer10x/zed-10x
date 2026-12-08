@@ -222,7 +222,7 @@ When documenting settings:
   "agent": {
     "default_model": {
       "provider": "anthropic",
-      "model": "claude-sonnet-4"
+      "model": "claude-sonnet-5-5"
     }
   }
 }

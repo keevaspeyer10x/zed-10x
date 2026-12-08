@@ -114,8 +114,8 @@ display name, context window, output limit, tool override, or thinking mode.
     "anthropic": {
       "available_models": [
         {
-          "name": "claude-3-5-sonnet-20240620",
-          "display_name": "Sonnet 2024-June",
+          "name": "claude-sonnet-5",
+          "display_name": "Claude Sonnet 5 (custom limits)",
           "max_tokens": 128000,
           "max_output_tokens": 2560,
           "tool_override": "some-model-that-supports-toolcalling"
@@ -126,7 +126,7 @@ display name, context window, output limit, tool override, or thinking mode.
 }
 ```
 
-For Anthropic models that support extended thinking, add a `mode` configuration:
+For Anthropic models that support adaptive thinking, add a `mode` configuration:
 
 ```json [settings]
 {
@@ -134,12 +134,12 @@ For Anthropic models that support extended thinking, add a `mode` configuration:
     "anthropic": {
       "available_models": [
         {
-          "name": "claude-sonnet-4-latest",
-          "display_name": "claude-sonnet-4-thinking",
-          "max_tokens": 200000,
+          "name": "claude-sonnet-5-5",
+          "display_name": "Claude Sonnet 5.5",
+          "max_tokens": 1000000,
+          "max_output_tokens": 128000,
           "mode": {
-            "type": "thinking",
-            "budget_tokens": 4096
+            "type": "adaptive"
           }
         }
       ]

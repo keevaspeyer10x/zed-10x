@@ -397,7 +397,7 @@ impl EvalArgs {
 pub enum TeacherBackend {
     Sonnet46,
     #[default]
-    Sonnet45,
+    Sonnet55,
     Gpt52,
     Gpt54,
     Gpt55,
@@ -407,7 +407,7 @@ impl std::fmt::Display for TeacherBackend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             TeacherBackend::Sonnet46 => write!(f, "sonnet46"),
-            TeacherBackend::Sonnet45 => write!(f, "sonnet45"),
+            TeacherBackend::Sonnet55 => write!(f, "sonnet55"),
             TeacherBackend::Gpt52 => write!(f, "gpt52"),
             TeacherBackend::Gpt54 => write!(f, "gpt54"),
             TeacherBackend::Gpt55 => write!(f, "gpt55"),
@@ -420,14 +420,14 @@ impl std::str::FromStr for TeacherBackend {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "sonnet45" | "sonnet" | "claude" => Ok(TeacherBackend::Sonnet45),
+            "sonnet55" | "sonnet45" | "sonnet" | "claude" => Ok(TeacherBackend::Sonnet55),
             "sonnet46" => Ok(TeacherBackend::Sonnet46),
             "gpt52" => Ok(TeacherBackend::Gpt52),
             "gpt54" | "gpt" | "openai" => Ok(TeacherBackend::Gpt54),
             "gpt55" => Ok(TeacherBackend::Gpt55),
-            "v0114180editableregion" => Ok(TeacherBackend::Sonnet45),
+            "v0114180editableregion" => Ok(TeacherBackend::Sonnet55),
             _ => anyhow::bail!(
-                "unknown teacher backend `{s}`. Valid options: sonnet45, sonnet46, gpt52, gpt54, gpt55"
+                "unknown teacher backend `{s}`. Valid options: sonnet55, sonnet46, gpt52, gpt54, gpt55"
             ),
         }
     }
@@ -436,7 +436,7 @@ impl std::str::FromStr for TeacherBackend {
 impl TeacherBackend {
     pub fn model_name(&self) -> &'static str {
         match self {
-            TeacherBackend::Sonnet45 => "claude-sonnet-4-5",
+            TeacherBackend::Sonnet55 => "claude-sonnet-5-5",
             TeacherBackend::Sonnet46 => "claude-sonnet-4-6",
             TeacherBackend::Gpt52 => "gpt-5.2",
             TeacherBackend::Gpt54 => "gpt-5.4",

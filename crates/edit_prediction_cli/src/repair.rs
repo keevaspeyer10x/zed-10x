@@ -575,7 +575,7 @@ mod tests {
                 }),
                 error: None,
                 provider: PredictionProvider::Teacher(
-                    TeacherBackend::Sonnet45,
+                    TeacherBackend::Sonnet55,
                     ZetaFormat::default(),
                 ),
                 cumulative_logprob: None,

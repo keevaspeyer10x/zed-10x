@@ -289,6 +289,17 @@ pub fn into_anthropic(
         last_tool.cache_control = Some(cache_control);
     }
 
+    let sonnet_55 = model == "claude-sonnet-5-5";
+    let opus_55 = model == "claude-opus-5-5";
+    let modern_thinking = sonnet_55 || opus_55;
+    anyhow::ensure!(
+        !modern_thinking
+            || !new_messages
+                .last()
+                .is_some_and(|message| matches!(message.role, crate::Role::Assistant)),
+        "Claude {model} does not support assistant prefilling"
+    );
+
     Ok(crate::Request {
         model,
         messages: new_messages,
@@ -304,7 +315,15 @@ pub fn into_anthropic(
                 cache_type: CacheControlType::Ephemeral,
                 ttl: None,
             }),
-        thinking: if request.thinking_allowed {
+        thinking: if modern_thinking {
+            if sonnet_55 && !request.thinking_allowed {
+                Some(Thinking::BetweenTools)
+            } else {
+                Some(Thinking::Adaptive {
+                    display: Some(AdaptiveThinkingDisplay::Summarized),
+                })
+            }
+        } else if request.thinking_allowed {
             match mode {
                 AnthropicModelMode::Thinking { budget_tokens } => {
                     Some(Thinking::Enabled { budget_tokens })
@@ -320,12 +339,17 @@ pub fn into_anthropic(
         tools,
         tool_choice: request.tool_choice.map(|choice| match choice {
             LanguageModelToolChoice::Auto => ToolChoice::Auto,
+            LanguageModelToolChoice::Any if modern_thinking => ToolChoice::Auto,
             LanguageModelToolChoice::Any => ToolChoice::Any,
             LanguageModelToolChoice::None => ToolChoice::None,
         }),
         metadata: None,
-        output_config: if request.thinking_allowed
-            && matches!(mode, AnthropicModelMode::AdaptiveThinking)
+        output_config: if modern_thinking && !request.thinking_allowed {
+            Some(crate::OutputConfig {
+                effort: Some(crate::Effort::Low),
+            })
+        } else if request.thinking_allowed
+            && (modern_thinking || matches!(mode, AnthropicModelMode::AdaptiveThinking))
         {
             request.thinking_effort.as_deref().and_then(|effort| {
                 let effort = match effort {
@@ -345,7 +369,11 @@ pub fn into_anthropic(
         },
         stop_sequences: Vec::new(),
         speed: request.speed.map(Into::into),
-        temperature: request.temperature.or(Some(default_temperature)),
+        temperature: if modern_thinking {
+            None
+        } else {
+            request.temperature.or(Some(default_temperature))
+        },
         top_k: None,
         top_p: None,
         context_management: request.compact_at_tokens.map(|value| ContextManagement {
@@ -584,6 +612,61 @@ mod tests {
     use language_model_core::{
         ANTHROPIC_PROVIDER_NAME, LanguageModelImage, LanguageModelRequestMessage, MessageContent,
     };
+
+    #[test]
+    fn current_claude_models_use_supported_request_fields() {
+        let request = |role| LanguageModelRequest {
+            messages: vec![LanguageModelRequestMessage {
+                role,
+                content: vec![MessageContent::Text("Say hello".into())],
+                cache: false,
+                reasoning_details: None,
+            }],
+            thread_id: None,
+            prompt_id: None,
+            intent: None,
+            stop: vec![],
+            temperature: Some(0.2),
+            tools: vec![language_model_core::LanguageModelRequestTool::function(
+                "test_tool".into(),
+                "Test tool".into(),
+                serde_json::json!({"type": "object"}),
+                false,
+            )],
+            tool_choice: Some(LanguageModelToolChoice::Any),
+            thinking_allowed: false,
+            thinking_effort: None,
+            speed: None,
+            compact_at_tokens: None,
+        };
+        let prepare = |model: &str, role| {
+            into_anthropic(
+                request(role),
+                model.into(),
+                1.0,
+                4096,
+                AnthropicModelMode::Thinking {
+                    budget_tokens: Some(1024),
+                },
+                AnthropicPromptCacheMode::Disabled,
+            )
+        };
+        for (model, mode) in [
+            ("claude-sonnet-5-5", "between_tools"),
+            ("claude-opus-5-5", "adaptive"),
+        ] {
+            let body = serde_json::to_value(prepare(model, Role::User).unwrap()).unwrap();
+            assert_eq!(body["thinking"]["type"], mode);
+            assert!(body["thinking"].get("budget_tokens").is_none());
+            assert_eq!(body["tool_choice"]["type"], "auto");
+            assert_eq!(body["output_config"]["effort"], "low");
+            assert!(prepare(model, Role::Assistant).is_err());
+            assert!(body.get("temperature").is_none());
+        }
+        let legacy = prepare("claude-sonnet-4-6", Role::User).unwrap();
+        assert_eq!(legacy.temperature, Some(0.2));
+        assert!(matches!(legacy.tool_choice, Some(ToolChoice::Any)));
+    }
 
     #[test]
     fn test_caching_uses_top_level_auto_and_long_lived_prefix() {

@@ -68,6 +68,14 @@ pub struct SelectedModel {
     pub model: LanguageModelId,
 }
 
+fn current_opencode_model(model: &str) -> &str {
+    match model {
+        "zen/claude-opus-4-1" => "zen/claude-opus-5-5",
+        "zen/claude-sonnet-4" | "zen/claude-sonnet-4-5" => "zen/claude-sonnet-5-5",
+        model => model,
+    }
+}
+
 impl FromStr for SelectedModel {
     type Err = String;
 
@@ -341,15 +349,21 @@ impl LanguageModelRegistry {
     }
 
     pub fn select_model(
-        &mut self,
+        &self,
         selected_model: &SelectedModel,
-        cx: &mut Context<Self>,
+        cx: &App,
     ) -> Option<ConfiguredModel> {
         let provider = self.provider(&selected_model.provider)?;
+        let selected_id: &str = selected_model.model.0.as_ref();
+        let selected_id = if selected_model.provider.0.as_ref() == "opencode" {
+            current_opencode_model(selected_id)
+        } else {
+            selected_id
+        };
         let model = provider
             .provided_models(cx)
             .iter()
-            .find(|model| model.id() == selected_model.model)?
+            .find(|model| model.id().0.as_ref() == selected_id)?
             .clone();
         Some(ConfiguredModel { provider, model })
     }
@@ -507,6 +521,22 @@ impl LanguageModelRegistry {
 mod tests {
     use super::*;
     use crate::fake_provider::FakeLanguageModelProvider;
+
+    #[test]
+    fn retired_opencode_selections_resolve_to_the_same_tier() {
+        assert_eq!(
+            current_opencode_model("zen/claude-sonnet-4-5"),
+            "zen/claude-sonnet-5-5"
+        );
+        assert_eq!(
+            current_opencode_model("zen/claude-opus-4-1"),
+            "zen/claude-opus-5-5"
+        );
+        assert_eq!(
+            current_opencode_model("zen/claude-sonnet-4-6"),
+            "zen/claude-sonnet-4-6"
+        );
+    }
 
     #[test]
     fn selected_model_allows_slashes_in_model_id() {
