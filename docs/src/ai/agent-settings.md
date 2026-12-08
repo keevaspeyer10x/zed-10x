@@ -152,9 +152,6 @@ a model, or a specific provider/model pair.
 }
 ```
 
-Models that do not accept custom sampling, such as Claude Sonnet 5.5, use their
-default sampling instead.
-
 Zed checks matching entries from last to first. An entry can omit `provider` or
 `model` to apply more broadly. For provider-specific model configuration such as
 custom model entries, context windows, or gateway routing, see
