@@ -44,7 +44,7 @@ TARGET=""
 DRY_RUN=false
 VERBOSE=false
 OUTPUT=""
-MODEL="${DROID_MODEL:-claude-sonnet-4-5-20250929}"
+MODEL="${DROID_MODEL:-claude-sonnet-5-5}"
 OUTPUT_MODE=""  # batch or immediate, auto-detected if not set
 ADD_PREVIEW_CALLOUT=""  # auto-detected if not set
 

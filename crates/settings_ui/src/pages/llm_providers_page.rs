@@ -573,7 +573,7 @@ impl ModelInput {
 
         Self {
             name: new_input(
-                "e.g. gpt-5, claude-opus-4, gemini-2.5-pro",
+                "e.g. gpt-5, claude-opus-4-8, gemini-2.5-pro",
                 None,
                 false,
                 window,

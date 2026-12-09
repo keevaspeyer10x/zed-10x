@@ -68,6 +68,14 @@ pub struct SelectedModel {
     pub model: LanguageModelId,
 }
 
+fn current_opencode_model(model: &str) -> &str {
+    match model {
+        "zen/claude-opus-4-1" => "zen/claude-opus-4-8",
+        "zen/claude-sonnet-4" | "zen/claude-sonnet-4-5" => "zen/claude-sonnet-4-6",
+        model => model,
+    }
+}
+
 impl FromStr for SelectedModel {
     type Err = String;
 
@@ -341,15 +349,27 @@ impl LanguageModelRegistry {
     }
 
     pub fn select_model(
-        &mut self,
+        &self,
         selected_model: &SelectedModel,
-        cx: &mut Context<Self>,
+        cx: &App,
     ) -> Option<ConfiguredModel> {
         let provider = self.provider(&selected_model.provider)?;
-        let model = provider
-            .provided_models(cx)
+        let selected_id: &str = selected_model.model.0.as_ref();
+        let provided_models = provider.provided_models(cx);
+        let exact = provided_models
             .iter()
-            .find(|model| model.id() == selected_model.model)?
+            .find(|model| model.id().0.as_ref() == selected_id);
+        let model = exact
+            .or_else(|| {
+                (selected_model.provider.0.as_ref() == "opencode")
+                    .then(|| current_opencode_model(selected_id))
+                    .filter(|&alias| alias != selected_id)
+                    .and_then(|alias| {
+                        provided_models
+                            .iter()
+                            .find(|model| model.id().0.as_ref() == alias)
+                    })
+            })?
             .clone();
         Some(ConfiguredModel { provider, model })
     }
@@ -506,7 +526,59 @@ impl LanguageModelRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fake_provider::FakeLanguageModelProvider;
+    use crate::fake_provider::{FakeLanguageModel, FakeLanguageModelProvider};
+
+    #[test]
+    fn retired_opencode_selections_resolve_to_the_same_tier() {
+        assert_eq!(
+            current_opencode_model("zen/claude-sonnet-4-5"),
+            "zen/claude-sonnet-4-6"
+        );
+        assert_eq!(
+            current_opencode_model("zen/claude-opus-4-1"),
+            "zen/claude-opus-4-8"
+        );
+        assert_eq!(
+            current_opencode_model("zen/claude-sonnet-4-6"),
+            "zen/claude-sonnet-4-6"
+        );
+    }
+
+    #[gpui::test]
+    fn saved_opencode_custom_model_wins_over_retirement_alias(cx: &mut App) {
+        let registry = cx.new(|_| LanguageModelRegistry::default());
+        let saved_id = "zen/claude-sonnet-4-5";
+        let selected = SelectedModel::from_str("opencode/zen/claude-sonnet-4-5").unwrap();
+        let current = Arc::new(FakeLanguageModel::with_id_and_thinking(
+            "opencode",
+            "zen/claude-sonnet-4-6",
+            "Built-in Sonnet",
+            false,
+        ));
+        let custom = Arc::new(FakeLanguageModel::with_id_and_thinking(
+            "opencode",
+            saved_id,
+            "Explicit custom",
+            false,
+        ));
+        let register = |cx: &mut App, models: Vec<Arc<dyn LanguageModel>>| {
+            let provider = FakeLanguageModelProvider::new(
+                LanguageModelProviderId::new("opencode"),
+                "OpenCode".to_string().into(),
+            )
+            .with_models(models);
+            registry.update(cx, |registry, cx| {
+                registry.register_provider(Arc::new(provider), cx);
+            });
+        };
+        register(cx, vec![current.clone(), custom]);
+        let resolved = registry.read(cx).select_model(&selected, cx).unwrap();
+        assert_eq!(resolved.model.id().0.as_ref(), saved_id);
+
+        register(cx, vec![current]);
+        let resolved = registry.read(cx).select_model(&selected, cx).unwrap();
+        assert_eq!(resolved.model.id().0.as_ref(), "zen/claude-sonnet-4-6");
+    }
 
     #[test]
     fn selected_model_allows_slashes_in_model_id() {

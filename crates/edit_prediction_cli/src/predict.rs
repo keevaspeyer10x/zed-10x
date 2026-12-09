@@ -38,12 +38,13 @@ pub async fn run_prediction(
     mut cx: AsyncApp,
 ) -> anyhow::Result<()> {
     let repetition_count = args.repetitions;
+    let requested_provider = args.provider.map(PredictionProvider::for_new_prediction);
 
     if let Some(existing_prediction) = example.predictions.first() {
         let has_prediction = existing_prediction.actual_patch.is_some()
             || !existing_prediction.actual_output.is_empty();
         if has_prediction {
-            match args.provider {
+            match requested_provider {
                 None => return Ok(()),
                 Some(provider) if existing_prediction.provider == provider => return Ok(()),
                 Some(_) => example.predictions.clear(),
@@ -51,7 +52,7 @@ pub async fn run_prediction(
         }
     }
 
-    let Some(provider) = args.provider else {
+    let Some(provider) = requested_provider else {
         anyhow::bail!(
             "No existing predictions found. Use --provider to specify which model to use for prediction."
         );
@@ -347,7 +348,7 @@ async fn predict_teacher(
     step_progress: &crate::progress::StepProgress,
 ) -> anyhow::Result<()> {
     match backend {
-        TeacherBackend::Sonnet45 | TeacherBackend::Sonnet46 => {
+        TeacherBackend::Sonnet45 | TeacherBackend::Sonnet55 | TeacherBackend::Sonnet46 => {
             predict_anthropic(
                 example,
                 backend,
@@ -708,7 +709,7 @@ pub async fn sync_batches(provider: Option<&PredictionProvider>) -> anyhow::Resu
     match provider {
         Some(PredictionProvider::Teacher(backend, _))
         | Some(PredictionProvider::TeacherJumps(backend)) => match backend {
-            TeacherBackend::Sonnet45 | TeacherBackend::Sonnet46 => {
+            TeacherBackend::Sonnet45 | TeacherBackend::Sonnet55 | TeacherBackend::Sonnet46 => {
                 let llm_client = ANTHROPIC_CLIENT.get_or_init(|| {
                     AnthropicClient::batch(&crate::paths::LLM_CACHE_DB)
                         .expect("Failed to create Anthropic client")
@@ -739,7 +740,8 @@ pub async fn reprocess_after_batch_wait(
     args: &PredictArgs,
 ) -> anyhow::Result<()> {
     let (Some(PredictionProvider::Teacher(backend, _))
-    | Some(PredictionProvider::TeacherJumps(backend))) = args.provider
+    | Some(PredictionProvider::TeacherJumps(backend))) =
+        args.provider.map(PredictionProvider::for_new_prediction)
     else {
         return Ok(());
     };
@@ -801,7 +803,7 @@ fn pending_batch_count(provider: Option<&PredictionProvider>) -> anyhow::Result<
     match provider {
         Some(PredictionProvider::Teacher(backend, _))
         | Some(PredictionProvider::TeacherJumps(backend)) => match backend {
-            TeacherBackend::Sonnet45 | TeacherBackend::Sonnet46 => {
+            TeacherBackend::Sonnet45 | TeacherBackend::Sonnet55 | TeacherBackend::Sonnet46 => {
                 let llm_client = ANTHROPIC_CLIENT.get_or_init(|| {
                     AnthropicClient::batch(&crate::paths::LLM_CACHE_DB)
                         .expect("Failed to create Anthropic client")

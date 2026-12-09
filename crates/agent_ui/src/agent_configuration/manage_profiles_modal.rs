@@ -241,16 +241,15 @@ impl ManageProfilesModal {
                             .and_then(|profile| profile.default_model.as_ref())
                             .and_then(|selection| {
                                 let registry = LanguageModelRegistry::read_global(cx);
-                                let provider_id = language_model::LanguageModelProviderId(
-                                    gpui::SharedString::from(selection.provider.0.clone()),
-                                );
-                                let provider = registry.provider(&provider_id)?;
-                                let model = provider
-                                    .provided_models(cx)
-                                    .iter()
-                                    .find(|m| m.id().0 == selection.model.as_str())?
-                                    .clone();
-                                Some(language_model::ConfiguredModel { provider, model })
+                                let selection = language_model::SelectedModel {
+                                    provider: language_model::LanguageModelProviderId(
+                                        selection.provider.0.clone().into(),
+                                    ),
+                                    model: language_model::LanguageModelId(
+                                        selection.model.clone().into(),
+                                    ),
+                                };
+                                registry.select_model(&selection, cx)
                             })
                     }
                 },

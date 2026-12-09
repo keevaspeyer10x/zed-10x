@@ -30,7 +30,7 @@ KEEP_QUEUE=false
 VERBOSE=false
 SKIP_VALIDATION=false
 BATCH_SIZE=10
-MODEL="${DROID_MODEL:-claude-sonnet-4-5-latest}"
+MODEL="${DROID_MODEL:-claude-sonnet-5-5}"
 
 SUGGESTIONS_BRANCH="docs/suggestions-pending"
 

@@ -535,7 +535,7 @@ async fn analyze_commit(
     }];
 
     let response = client
-        .generate_streaming("claude-sonnet-4-5", 8192, messages, |chars, _text| {
+        .generate_streaming("claude-sonnet-5-5", 8192, messages, |chars, _text| {
             step_progress.set_substatus(format!("analyzing: {:.1}K", chars as f64 / 1000.0));
         })
         .await?;

@@ -143,8 +143,8 @@ a model, or a specific provider/model pair.
   "agent": {
     "model_parameters": [
       {
-        "provider": "anthropic",
-        "model": "claude-sonnet-4-5",
+        "provider": "openai",
+        "model": "gpt-4.1",
         "temperature": 0.2
       }
     ]

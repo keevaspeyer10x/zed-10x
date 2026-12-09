@@ -717,6 +717,8 @@ pub enum ToolChoice {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Thinking {
+    #[serde(rename = "between_tools")]
+    BetweenTools,
     Enabled {
         budget_tokens: Option<u32>,
     },

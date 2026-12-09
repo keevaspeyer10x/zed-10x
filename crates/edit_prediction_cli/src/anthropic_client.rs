@@ -1,7 +1,7 @@
 use anthropic::{
-    ANTHROPIC_API_URL, Event, Message, Request as AnthropicRequest, RequestContent,
-    Response as AnthropicResponse, ResponseContent, Role, non_streaming_completion,
-    stream_completion,
+    ANTHROPIC_API_URL, Effort, Event, Message, OutputConfig, Request as AnthropicRequest,
+    RequestContent, Response as AnthropicResponse, ResponseContent, Role, Thinking,
+    non_streaming_completion, stream_completion,
 };
 use anyhow::Result;
 use futures::StreamExt as _;
@@ -16,6 +16,30 @@ use std::hash::Hash;
 use std::hash::Hasher;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+
+fn text_request(model: String, max_tokens: u64, messages: Vec<Message>) -> AnthropicRequest {
+    let sonnet_55 = model == "claude-sonnet-5-5";
+    AnthropicRequest {
+        model,
+        max_tokens,
+        messages,
+        tools: Vec::new(),
+        thinking: sonnet_55.then_some(Thinking::BetweenTools),
+        tool_choice: None,
+        system: None,
+        cache_control: None,
+        context_management: None,
+        metadata: None,
+        output_config: sonnet_55.then_some(OutputConfig {
+            effort: Some(Effort::Low),
+        }),
+        stop_sequences: Vec::new(),
+        speed: None,
+        temperature: None,
+        top_k: None,
+        top_p: None,
+    }
+}
 
 pub struct PlainLlmClient {
     pub http_client: Arc<dyn HttpClient>,
@@ -39,24 +63,7 @@ impl PlainLlmClient {
         max_tokens: u64,
         messages: Vec<Message>,
     ) -> Result<AnthropicResponse> {
-        let request = AnthropicRequest {
-            model: model.to_string(),
-            max_tokens,
-            messages,
-            tools: Vec::new(),
-            thinking: None,
-            tool_choice: None,
-            system: None,
-            cache_control: None,
-            context_management: None,
-            metadata: None,
-            output_config: None,
-            stop_sequences: Vec::new(),
-            speed: None,
-            temperature: None,
-            top_k: None,
-            top_p: None,
-        };
+        let request = text_request(model.to_string(), max_tokens, messages);
 
         let response = non_streaming_completion(
             self.http_client.as_ref(),
@@ -82,24 +89,7 @@ impl PlainLlmClient {
     where
         F: FnMut(usize, &str),
     {
-        let request = AnthropicRequest {
-            model: model.to_string(),
-            max_tokens,
-            messages,
-            tools: Vec::new(),
-            thinking: None,
-            tool_choice: None,
-            system: None,
-            cache_control: None,
-            context_management: None,
-            metadata: None,
-            output_config: None,
-            stop_sequences: Vec::new(),
-            speed: None,
-            temperature: None,
-            top_k: None,
-            top_p: None,
-        };
+        let request = text_request(model.to_string(), max_tokens, messages);
 
         let mut stream = stream_completion(
             self.http_client.as_ref(),
@@ -580,24 +570,11 @@ impl BatchingLlmClient {
                     })
                     .collect();
 
-                let params = AnthropicRequest {
-                    model: serializable_request.model,
-                    max_tokens: serializable_request.max_tokens,
+                let params = text_request(
+                    serializable_request.model,
+                    serializable_request.max_tokens,
                     messages,
-                    tools: Vec::new(),
-                    thinking: None,
-                    tool_choice: None,
-                    system: None,
-                    cache_control: None,
-                    context_management: None,
-                    metadata: None,
-                    output_config: None,
-                    stop_sequences: Vec::new(),
-                    temperature: None,
-                    top_k: None,
-                    top_p: None,
-                    speed: None,
-                };
+                );
 
                 let custom_id = format!("req_hash_{}", hash);
                 let batch_request = anthropic::batches::BatchRequest { custom_id, params };
